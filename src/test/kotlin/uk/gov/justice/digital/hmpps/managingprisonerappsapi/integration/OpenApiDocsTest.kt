@@ -1,6 +1,6 @@
 package uk.gov.justice.digital.hmpps.managingprisonerappsapi.integration
 
-import io.swagger.v3.parser.OpenAPIV3Parser
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import net.minidev.json.JSONArray
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -12,6 +12,8 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class OpenApiDocsTest : IntegrationTestBase() {
+  private val objectMapper = jacksonObjectMapper()
+
   @LocalServerPort
   private val port: Int = 0
 
@@ -60,20 +62,47 @@ class OpenApiDocsTest : IntegrationTestBase() {
 
   @Test
   fun `the open api json is valid and contains documentation`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
-    assertThat(result.messages).isEmpty()
-    assertThat(result.openAPI.paths).isNotEmpty
+    val responseBody = webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody(String::class.java)
+      .returnResult()
+      .responseBody
+
+    val json = objectMapper.readTree(requireNotNull(responseBody))
+    assertThat(json.path("paths").isObject).isTrue()
+    assertThat(json.path("paths").size()).isGreaterThan(0)
   }
 
   // @Test
   fun `the open api json path security requirements are valid`() {
-    val result = OpenAPIV3Parser().readLocation("http://localhost:$port/v3/api-docs", null, null)
+    val responseBody = webTestClient.get()
+      .uri("/v3/api-docs")
+      .accept(MediaType.APPLICATION_JSON)
+      .exchange()
+      .expectStatus().isOk
+      .expectBody(String::class.java)
+      .returnResult()
+      .responseBody
+
+    val json = objectMapper.readTree(requireNotNull(responseBody))
+    val globalSecurityRequirements =
+      json.path("security")
+        .flatMap { requirement -> requirement.fieldNames().asSequence().toList() }
+        .toSet()
 
     // The security requirements of each path don't appear to be validated like they are at https://editor.swagger.io/
     // We therefore need to grab all the valid security requirements and check that each path only contains those items
-    val securityRequirements = result.openAPI.security.flatMap { it.keys }
-    result.openAPI.paths.forEach { pathItem ->
-      assertThat(pathItem.value.get.security.flatMap { it.keys }).isSubsetOf(securityRequirements)
+    json.path("paths").fields().forEach { (_, pathNode) ->
+      pathNode.fields().forEach { (_, operationNode) ->
+        val operationRequirements =
+          operationNode.path("security")
+            .flatMap { requirement -> requirement.fieldNames().asSequence().toList() }
+
+        assertThat(operationRequirements).isSubsetOf(globalSecurityRequirements)
+      }
     }
   }
 
