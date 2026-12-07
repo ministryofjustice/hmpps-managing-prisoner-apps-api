@@ -1,7 +1,7 @@
 plugins {
   id("uk.gov.justice.hmpps.gradle-spring-boot") version "11.1.2"
-  kotlin("plugin.spring") version "2.4.21"
-  kotlin("plugin.jpa") version "2.4.21"
+  kotlin("plugin.spring") version "2.5.0"
+  kotlin("plugin.jpa") version "2.5.0"
 }
 
 configurations {
@@ -38,13 +38,13 @@ dependencies {
 
   testImplementation("com.h2database:h2:2.5.252")
 
-  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.10.0") {
+  testImplementation("uk.gov.justice.service.hmpps:hmpps-subject-access-request-test-support:2.12.0") {
     exclude(group = "org.springframework.boot", module = "spring-boot-webtestclient")
   }
 
   // Localstack
   testImplementation("org.testcontainers:localstack:1.21.4")
-  testImplementation("org.awaitility:awaitility-kotlin:4.3.0")
+  testImplementation("org.awaitility:awaitility-kotlin:4.4.0")
 }
 
 kotlin {
