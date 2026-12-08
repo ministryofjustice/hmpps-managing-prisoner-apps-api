@@ -22,6 +22,7 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.service.integration.
 class SarAttachmentResource(
   private val documentApiClient: DocumentApiClient,
 ) {
+
   @GetMapping("/{documentId}/file")
   @PreAuthorize("hasAnyRole('SAR_DATA_ACCESS', 'DOCUMENT_READER')")
   @Operation(
