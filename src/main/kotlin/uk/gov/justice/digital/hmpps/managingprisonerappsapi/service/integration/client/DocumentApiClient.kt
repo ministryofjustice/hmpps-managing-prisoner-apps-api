@@ -27,17 +27,13 @@ class DocumentApiClient(
    */
   fun getDocumentFile(documentId: String): ResponseEntity<ByteArray> {
     log.debug("Fetching document file for documentId={}", documentId)
-    try {
-      return webClient.get()
-        .uri("/documents/{documentId}/file", documentId)
-        .header("Service-Name", serviceName)
-        .retrieve()
-        .toEntity(ByteArray::class.java)
-        .block(apiTimeout)
-        ?: throw IllegalStateException("No content returned from Document API for documentId=$documentId")
-    } catch (ex: Exception) {
-      log.error("Error fetching document file for documentId={}", documentId, ex)
-      throw ex
-    }
+
+    return webClient.get()
+      .uri("/documents/{documentId}/file", documentId)
+      .header("Service-Name", serviceName)
+      .retrieve()
+      .toEntity(ByteArray::class.java)
+      .block(apiTimeout)
+      ?: throw IllegalStateException("No content returned from Document API for documentId=$documentId")
   }
 }

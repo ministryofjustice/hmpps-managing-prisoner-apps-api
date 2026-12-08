@@ -6,7 +6,6 @@ import io.swagger.v3.oas.annotations.media.Content
 import io.swagger.v3.oas.annotations.responses.ApiResponse
 import io.swagger.v3.oas.annotations.security.SecurityRequirement
 import io.swagger.v3.oas.annotations.tags.Tag
-import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -23,9 +22,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.service.integration.
 class SarAttachmentResource(
   private val documentApiClient: DocumentApiClient,
 ) {
-  companion object {
-    private val log = LoggerFactory.getLogger(this::class.java)
-  }
 
   @GetMapping("/{documentId}/file")
   @PreAuthorize("hasAnyRole('SAR_DATA_ACCESS', 'DOCUMENT_READER')")
@@ -45,10 +41,6 @@ class SarAttachmentResource(
     @PathVariable documentId: String,
   ): ResponseEntity<ByteArray> {
     val docResponse = documentApiClient.getDocumentFile(documentId)
-    val responseBody = docResponse.body
-    if (responseBody == null || responseBody.isEmpty()) {
-      log.error("Empty document response returned for documentId={}", documentId)
-    }
     val contentType = docResponse.headers.contentType ?: MediaType.APPLICATION_OCTET_STREAM
     val disposition = docResponse.headers.getFirst(HttpHeaders.CONTENT_DISPOSITION)
     val responseBuilder = ResponseEntity.ok().contentType(contentType)
