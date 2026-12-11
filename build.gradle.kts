@@ -95,12 +95,5 @@ tasks.register<JavaExec>("appTypeMapperSqlGenerator") {
   group = "application"
   description = "Run AppTypeDepartmentMapper SQL generator"
   classpath = sourceSets["tools"].runtimeClasspath
-  mainClass.set("uk.gov.justice.digital.hmpps.managingprisonerappsapi.sqlgenerator.AppTypeDepartmentMapperKt")
-}
-
-tasks.register<JavaExec>("newEstablishmentSqlGenerator") {
-  group = "application"
-  description = "Run NewEstablishmentOnboarding SQL generator"
-  classpath = sourceSets["tools"].runtimeClasspath
-  mainClass.set("uk.gov.justice.digital.hmpps.managingprisonerappsapi.sqlgenerator.NewEstablishmentOnboardingKt")
+  mainClass.set("uk.gov.justice.digital.hmpps.managingprisonerappsapi.sqlgenerator.DepartmentMapperKt")
 }
