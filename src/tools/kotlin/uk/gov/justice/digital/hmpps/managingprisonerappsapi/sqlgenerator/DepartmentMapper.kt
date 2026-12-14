@@ -17,8 +17,8 @@ import kotlin.use
  *
 */
 // ****************************************************
-private var ESTABLISHMENT_ID: String = ""
-private var ESTABLISHMENT_NAME: String = ""
+private var establishmentId: String = ""
+private var establishmentName: String = ""
 // ***************************************************
 
 private const val OUTPUT_DIR_PATH = "output/sqlgenerator"
@@ -30,6 +30,7 @@ private val sqlStatements = mutableListOf<String>()
 
 fun main(args: Array<String>) {
   val mappingFilePath = getEnv("MAPPING_FILE_PATH")?.trim().orEmpty()
+  writeToFile(mappingFilePath)
   if (mappingFilePath.isBlank()) {
     logger.error("MAPPING_FILE_PATH is not set. Please set it in dev.env or environment variables.")
     return
@@ -41,9 +42,9 @@ fun main(args: Array<String>) {
     .filter { it.isNotBlank() }
     .distinct()
 
-  val configuredId = ESTABLISHMENT_ID.trim().takeIf { it.isNotBlank() }
+  val configuredId = establishmentId.trim().takeIf { it.isNotBlank() }
 
-  ESTABLISHMENT_ID = when {
+  establishmentId = when {
     excelEstablishmentIds.size > 1 -> {
       logger.error("Multiple Establishment Ids found in mapping file: {}", excelEstablishmentIds)
       return
@@ -58,27 +59,27 @@ fun main(args: Array<String>) {
   }
   writeToFile(mappingFilePath)
   logger.info("Loaded {} mappings from {}", establishmentAppTypeDepartmentMappings.size, mappingFilePath)
-  var existingEstablishment = isExistingEstablishment(ESTABLISHMENT_ID)
+  var existingEstablishment = isExistingEstablishment(establishmentId)
 
   sqlStatements.add("begin;")
 
   if (!existingEstablishment) {
-    if (ESTABLISHMENT_NAME.isBlank()) {
+    if (establishmentName.isBlank()) {
       logger.error("Establishment Name is not set. Set the ESTABLISHMENT_NAME variable.")
       return
     }
-    createEstablishment(ESTABLISHMENT_ID, ESTABLISHMENT_NAME)
+    createEstablishment(establishmentId, establishmentName)
   }
 
   if (!existingEstablishment) {
-    logger.info("Create new establishment_departments mapping for ${ESTABLISHMENT_ID}.")
-    createEstablishmentDepartment(ESTABLISHMENT_ID)
+    logger.info("Create new establishment_departments mapping for $establishmentId.")
+    createEstablishmentDepartment(establishmentId)
 
-    logger.info("Create new establishment_application_type mapping for ${ESTABLISHMENT_ID}.")
+    logger.info("Create new establishment_application_type mapping for $establishmentId.")
     createEstablishmentApplicationTypes(establishmentAppTypeDepartmentMappings)
   }
 
-  logger.info("Proceeding to update mappings for Establishment ${ESTABLISHMENT_ID}")
+  logger.info("Proceeding to update mappings for Establishment $establishmentId")
   updateForEstablishmentAppTypesAndDepartments(establishmentAppTypeDepartmentMappings)
 
   sqlStatements.add("rollback;")
@@ -108,56 +109,56 @@ private fun updateForEstablishmentAppTypesAndDepartments(mappings: List<AppTypeD
 private fun updateEstablishmentAppTypes(mappings: List<AppTypeDepartmentMappingConfig>): List<Int> {
   var appTypeList = mutableListOf<Int>()
   val localDateTime = LocalDateTime.now()
-  logger.info("Updating establishment_application_type mapping for ${ESTABLISHMENT_ID}")
+  logger.info("Updating establishment_application_type mapping for $establishmentId")
   var count = 0
 
   sqlStatements.add("")
   for (mapping in mappings) {
     if (mapping.updated.lowercase() == "yes") {
-      val active: Boolean = mapping.active
+      val active = if (mapping.active == "Yes") true else false
       logger.info("Updating appTypeId ${mapping.appTypeId} to active=$active}")
       appTypeList.add(mapping.appTypeId)
       val sql = """
             update establishment_application_type set active = $active, department_slug = '${mapping.departmentSlug}', last_modified_date = '$localDateTime'
-            where establishment_id = '${ESTABLISHMENT_ID}' and application_type_id = ${mapping.appTypeId}; 
+            where establishment_id = '$establishmentId' and application_type_id = ${mapping.appTypeId}; 
       """.trimIndent()
       sqlStatements.add(sql)
       count++
     }
   }
   sqlStatements.add("")
-  logger.info("Updated $count establishment_application_type mappings for ${ESTABLISHMENT_ID}")
+  logger.info("Updated $count establishment_application_type mappings for $establishmentId")
   return appTypeList
 }
 
 private fun updateEstablishmentDepartments(mappings: List<AppTypeDepartmentMappingConfig>) {
-  logger.info("Updating establishment_departments mapping for ${ESTABLISHMENT_ID}")
+  logger.info("Updating establishment_departments mapping for $establishmentId")
   sqlStatements.add("")
   var count = 0
 
   for (mapping in mappings) {
     if (mapping.updated.lowercase() == "yes") {
-      val active: Boolean = mapping.active
+      val active = if (mapping.active == "Yes") true else false
       val sql2 = """
             update establishment_departments set active = $active where  department_id = 
-            (select id from department d where d.slug = '${mapping.departmentSlug}') and  establishment_id = '$ESTABLISHMENT_ID'; 
+            (select id from department d where d.slug = '${mapping.departmentSlug}') and  establishment_id = '$establishmentId'; 
       """.trimIndent()
       sqlStatements.add(sql2)
       count++
     }
   }
   sqlStatements.add("")
-  logger.info("Updated $count establishment_departments mappings for ${ESTABLISHMENT_ID}")
+  logger.info("Updated $count establishment_departments mappings for $establishmentId")
 }
 
 private fun createEstablishmentApplicationTypes(mappings: List<AppTypeDepartmentMappingConfig>) {
-  logger.info("Creating establishment_application_type mapping for ${ESTABLISHMENT_ID} with ${mappings.size} mappings.")
+  logger.info("Creating establishment_application_type mapping for $establishmentId with ${mappings.size} mappings.")
   val localDateTime = LocalDateTime.now()
   sqlStatements.add("")
   for (mapping in mappings) {
     val sql = """
             insert into establishment_application_type (id, establishment_id, application_type_id, active, created_date, last_modified_date, created_by, last_modified_by, department_slug)
-            values ('${generateUUID()}', '${ESTABLISHMENT_ID}', ${mapping.appTypeId}, false, '$localDateTime', '$localDateTime', 'system', 'system', '${mapping.departmentSlug}');
+            values ('${generateUUID()}', '$establishmentId', ${mapping.appTypeId}, false, '$localDateTime', '$localDateTime', 'system', 'system', '${mapping.departmentSlug}');
     """.trimIndent()
     sqlStatements.add(sql)
   }
@@ -175,7 +176,6 @@ private fun createEstablishmentDepartment(establishementId: String) {
   }
   sqlStatements.add("")
 }
-
 
 private fun isExistingEstablishment(establishmentId: String): Boolean {
   var exists = false
@@ -206,7 +206,7 @@ private fun generateOutputSql(appTypeList: List<Int>) {
             --title: Active Departments
             select ed.establishment_id, d.name, ed.active from establishment_departments ed 
             inner join department d on d.id =ed.department_id 
-            where ed.establishment_id ='$ESTABLISHMENT_ID' and ed.active =true
+            where ed.establishment_id ='$establishmentId' and ed.active =true
             order by d.name;
   """.trimIndent()
   sqlStatements.add(sql1)
@@ -216,7 +216,7 @@ private fun generateOutputSql(appTypeList: List<Int>) {
             --title: InActive Departments
             select ed.establishment_id, d.name, ed.active from establishment_departments ed 
             inner join department d on d.id =ed.department_id 
-            where ed.establishment_id ='$ESTABLISHMENT_ID' and ed.active =false
+            where ed.establishment_id ='$establishmentId' and ed.active =false
             order by d.name;
   """.trimIndent()
   sqlStatements.add(sql2)
@@ -227,7 +227,7 @@ private fun generateOutputSql(appTypeList: List<Int>) {
             select ag.name, at.name, eat.active, eat.department_slug  from establishment_application_type eat 
             inner join application_type at on at.id =eat.application_type_id 
             inner join application_group ag on ag.id=at.application_group_id 
-            where eat.establishment_id ='$ESTABLISHMENT_ID' and eat.active =true
+            where eat.establishment_id ='$establishmentId' and eat.active =true
             order by ag."name", at."name";
   """.trimIndent()
   sqlStatements.add(sql3)
@@ -238,7 +238,7 @@ private fun generateOutputSql(appTypeList: List<Int>) {
             select ag.name, at.name, eat.active, eat.department_slug  from establishment_application_type eat 
             inner join application_type at on at.id =eat.application_type_id 
             inner join application_group ag on ag.id=at.application_group_id 
-            where eat.establishment_id ='$ESTABLISHMENT_ID' and eat.active =false
+            where eat.establishment_id ='$establishmentId' and eat.active =false
             order by ag."name", at."name";
   """.trimIndent()
   sqlStatements.add(sql4)
@@ -250,7 +250,7 @@ private fun generateOutputSql(appTypeList: List<Int>) {
             select eat.establishment_id, eat.application_type_id, ag.name, at.name, eat.active, eat.department_slug from establishment_application_type eat 
             inner join application_type at on at.id =eat.application_type_id 
             inner join application_group ag on ag.id=at.application_group_id 
-            where eat.establishment_id ='$ESTABLISHMENT_ID' and eat.application_type_id in (${appTypeList.joinToString(", ")})
+            where eat.establishment_id ='$establishmentId' and eat.application_type_id in (${appTypeList.joinToString(", ")})
             order by ag."name", at."name";
     """.trimIndent()
     sqlStatements.add(sql5)
@@ -304,7 +304,7 @@ private fun loadAppTypeDepartmentMappings(
         establishmentId = establishmentId,
         appType = appType,
         appTypeId = appTypeIdRaw.toDouble().toInt(),
-        active = active,
+        active = if (active) "Yes" else "No",
         departmentSlug = departmentSlug,
         updated = updated,
       )
@@ -345,7 +345,7 @@ data class AppTypeDepartmentMappingConfig(
   val establishmentId: String = "",
   val appType: String = "",
   val appTypeId: Int,
-  val active: Boolean = false,
+  val active: String = "No",
   val departmentSlug: String = "",
   val updated: String = "",
 )
@@ -358,7 +358,7 @@ private fun writeToFile(mappingFilePath: String) {
   val mappingPathFile = File(mappingFilePath)
   val baseDir = if (mappingPathFile.isDirectory) mappingPathFile else mappingPathFile.parentFile ?: File(".")
   val outputDir = File(baseDir, OUTPUT_DIR_PATH).apply { mkdirs() }
-  val file = File(outputDir, "AppType_Mapper-${ESTABLISHMENT_ID}.sql")
+  val file = File(outputDir, "AppType_Mapper-$establishmentId.sql")
   file.writeText(sqlStatements.joinToString("\n"))
   logger.info("SQL written to: ${file.absolutePath}")
 }
