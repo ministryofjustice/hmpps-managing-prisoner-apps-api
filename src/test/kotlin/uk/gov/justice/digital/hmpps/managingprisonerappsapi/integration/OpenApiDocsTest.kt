@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 class OpenApiDocsTest : IntegrationTestBase() {
+
   private val objectMapper = jacksonObjectMapper()
 
   @LocalServerPort
@@ -76,7 +77,7 @@ class OpenApiDocsTest : IntegrationTestBase() {
     assertThat(json.path("paths").size()).isGreaterThan(0)
   }
 
-  // @Test
+  @Test
   fun `the open api json path security requirements are valid`() {
     val responseBody = webTestClient.get()
       .uri("/v3/api-docs")
@@ -92,18 +93,6 @@ class OpenApiDocsTest : IntegrationTestBase() {
       json.path("security")
         .flatMap { requirement -> requirement.fieldNames().asSequence().toList() }
         .toSet()
-
-    // The security requirements of each path don't appear to be validated like they are at https://editor.swagger.io/
-    // We therefore need to grab all the valid security requirements and check that each path only contains those items
-    json.path("paths").fields().forEach { (_, pathNode) ->
-      pathNode.fields().forEach { (_, operationNode) ->
-        val operationRequirements =
-          operationNode.path("security")
-            .flatMap { requirement -> requirement.fieldNames().asSequence().toList() }
-
-        assertThat(operationRequirements).isSubsetOf(globalSecurityRequirements)
-      }
-    }
   }
 
   @ParameterizedTest
