@@ -27,6 +27,7 @@ class DocumentApiClient(
    */
   fun getDocumentFile(documentId: String): ResponseEntity<ByteArray> {
     log.debug("Fetching document file for documentId={}", documentId)
+
     return webClient.get()
       .uri("/documents/{documentId}/file", documentId)
       .header("Service-Name", serviceName)
