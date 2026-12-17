@@ -67,7 +67,6 @@ class HistoryServiceImplTest {
       appRepository,
       commentRepository,
       responseRepository,
-      establishmentDepartmentService,
     )
 
     staff = Staff(

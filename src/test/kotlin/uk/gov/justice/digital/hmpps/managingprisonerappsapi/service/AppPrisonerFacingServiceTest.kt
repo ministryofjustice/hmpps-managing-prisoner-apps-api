@@ -27,7 +27,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.AppReposi
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ApplicationGroupRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ApplicationTypeRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ESTABLISHMENT_ID_1
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.GroupRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ResponseRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.stats.StatsTelemetryService
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.utils.DataGenerator
@@ -57,14 +56,12 @@ class AppPrisonerFacingServiceTest {
   private lateinit var applicationGroupRepository: ApplicationGroupRepository
   private lateinit var applicationTypeRepository: ApplicationTypeRepository
   private lateinit var responseRepository: ResponseRepository
-  private lateinit var groupRepository: GroupRepository
   private lateinit var establishmentApplicationTypeService: EstablishmentApplicationTypeService
 
   private lateinit var appService: AppPrisonerFacingService
   private lateinit var app: App
   private lateinit var applicationGroup: ApplicationGroup
   private lateinit var applicationType: ApplicationType
-  private val assignedGroup = UUID.randomUUID()
 
   @BeforeEach
   fun setUp() {
@@ -79,7 +76,6 @@ class AppPrisonerFacingServiceTest {
     applicationTypeRepository = Mockito.mock(ApplicationTypeRepository::class.java)
     applicationGroupRepository = Mockito.mock(ApplicationGroupRepository::class.java)
     responseRepository = Mockito.mock(ResponseRepository::class.java)
-    groupRepository = Mockito.mock(GroupRepository::class.java)
     staffService = Mockito.mock(StaffService::class.java)
     establishmentApplicationTypeService = Mockito.mock(EstablishmentApplicationTypeService::class.java)
     val activeAppTypeView = Mockito.mock(uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.EstablishmentApplicationTypeView::class.java)

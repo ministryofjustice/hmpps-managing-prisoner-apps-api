@@ -309,8 +309,6 @@ class AppPrisonerFacingService(
     return App(
       Generators.timeBasedEpochGenerator().generate(), // id
       appRequest.reference, // reference
-      null, // group id
-      department.id, // department id
       department.slug, // department slug
       null,
       applicationGroup,

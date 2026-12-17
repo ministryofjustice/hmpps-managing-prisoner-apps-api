@@ -29,7 +29,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Comment
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.CommentVisibility
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Establishment
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.EstablishmentApplicationType
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.GroupType
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Prisoner
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.UserCategory
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.AppFileRepository
@@ -39,7 +38,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.Applicati
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.CommentRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.EstablishmentApplicationTypeRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.EstablishmentRepository
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.GroupRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.utils.DataGenerator
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.utils.DataGenerator.Companion.CONTACT_NUMBER
 import java.time.Duration
@@ -49,7 +47,6 @@ import java.util.UUID
 
 class AppResourcePrisonerFacingIntegrationTest(
   @Autowired private val appRepository: AppRepository,
-  @Autowired private val groupRepository: GroupRepository,
   @Autowired private val departmentRepository: uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.DepartmentRepository,
   @Autowired private val commentRepository: CommentRepository,
   @Autowired private val establishmentRepository: EstablishmentRepository,
@@ -62,10 +59,6 @@ class AppResourcePrisonerFacingIntegrationTest(
   private val establishmentIdFirst = "TEST_ESTABLISHMENT_FIRST"
   private val establishmentIdSecond = "TEST_ESTABLISHMENT_SECOND"
   private val establishmentIdThird = "TEST_ESTABLISHMENT_THIRD"
-  private val assignedGroupFirst = Generators.timeBasedEpochGenerator().generate()
-  private val assignedGroupFirstName = "Business Hub"
-  private val assignedGroupSecond = Generators.timeBasedEpochGenerator().generate()
-  private val assignedGroupSecondName = "OMU"
   private val requestedByFirst = "A12345"
   private val requestedByFirstMainName = "John"
   private val requestedByFirstSurname = "Smith"
@@ -90,7 +83,6 @@ class AppResourcePrisonerFacingIntegrationTest(
     loggedUserId = requestedByFirst
     establishmentApplicationTypeRepository.deleteAll()
     appRepository.deleteAll()
-    groupRepository.deleteAll()
     establishmentRepository.deleteAll()
     applicationGroupRepository.deleteAll()
     applicationTypeRepository.deleteAll()
@@ -107,7 +99,6 @@ class AppResourcePrisonerFacingIntegrationTest(
       ),
     )
     populateEstablishments()
-    populateGroups()
     populateApps()
     populateApplicationGroupsAndTypes()
     populateEstablishmentApplicationTypes()
@@ -127,7 +118,6 @@ class AppResourcePrisonerFacingIntegrationTest(
   fun tearOff() {
     establishmentApplicationTypeRepository.deleteAll()
     appRepository.deleteAll()
-    groupRepository.deleteAll()
     establishmentRepository.deleteAll()
     commentRepository.deleteAll()
     departmentRepository.deleteAll()
@@ -565,27 +555,6 @@ class AppResourcePrisonerFacingIntegrationTest(
         establishmentIdThird,
         "ESTABLISHMENT_NAME_3",
         false,
-      ),
-    )
-  }
-
-  protected fun populateGroups() {
-    groupRepository.save(
-      DataGenerator.generateGroups(
-        assignedGroupFirst,
-        establishmentIdFirst,
-        assignedGroupFirstName,
-        listOf(1L, 3L),
-        GroupType.WING,
-      ),
-    )
-    groupRepository.save(
-      DataGenerator.generateGroups(
-        assignedGroupSecond,
-        establishmentIdFirst,
-        assignedGroupSecondName,
-        listOf(1L, 2L),
-        GroupType.WING,
       ),
     )
   }

@@ -580,8 +580,6 @@ class AppServiceImpl(
     return App(
       Generators.timeBasedEpochGenerator().generate(), // id
       appRequest.reference, // reference
-      null,
-      department.id, // department id
       department.slug, // department slug
       null,
       appRequest.applicationGroup,

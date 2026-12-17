@@ -65,7 +65,6 @@ class ResponseServiceImplTest {
 
     responseServiceImpl = ResponseServiceImpl(
       appService,
-      prisonerService,
       staffService,
       responseRepository,
       applicationTypeRepository,

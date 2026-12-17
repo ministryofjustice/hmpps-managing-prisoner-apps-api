@@ -1,7 +1,6 @@
 package uk.gov.justice.digital.hmpps.managingprisonerappsapi.service
 
 import com.fasterxml.uuid.Generators
-import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.request.AppDecisionRequestDto
@@ -29,7 +28,6 @@ import java.util.*
 @Service
 class ResponseServiceImpl(
   private val appService: AppService,
-  private val prisonerService: PrisonerService,
   private val staffService: StaffService,
   private val responseRepository: ResponseRepository,
   private val applicationTypeRepository: ApplicationTypeRepository,
@@ -39,10 +37,6 @@ class ResponseServiceImpl(
   private val statsTelemetryService: StatsTelemetryService,
   private val establishmentDepartmentService: EstablishmentDepartmentService,
 ) : ResponseService {
-
-  companion object {
-    private val logger = LoggerFactory.getLogger(this::class.java)
-  }
 
   override fun addResponse(
     prisonerId: String,
@@ -142,8 +136,6 @@ class ResponseServiceImpl(
     appService.saveApp(app)
 
     val toStatus = app.status
-
-    // val group = groupService.getGroupById(app.assignedGroup, staff.establishmentId)
     val appTypeName = applicationTypeRepository.findById(app.applicationType!!).map { it.name }.orElse(null)
     val appGroupName = applicationGroupRepository.findById(app.applicationGroup!!).map { it.name }.orElse(null)
 
