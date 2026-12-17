@@ -1,0 +1,5 @@
+# Profile used only by the importer pod. Runs the app as a one-off CLI (no web server) and exits.
+spring:
+  main:
+    web-application-type: none
+    banner-mode: "off"

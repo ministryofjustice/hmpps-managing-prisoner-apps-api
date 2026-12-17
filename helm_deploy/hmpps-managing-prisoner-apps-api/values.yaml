@@ -49,6 +49,12 @@ dbRestore:
   enabled: false
   schedule: "0 2 * * 0"  # Every Sunday at 02:00 AM UTC (override per env)
 
+# CSV importer pod — idle pod used with `kubectl cp` / `kubectl exec`. Disabled by default, enabled per environment.
+importer:
+  enabled: false
+  replicas: 0  # scale to 1 only while importing
+  springProfiles: "importer"
+
 generic-prometheus-alerts:
   targetApplication: hmpps-managing-prisoner-apps-api
   sqsAlertsTotalMessagesThreshold: 1

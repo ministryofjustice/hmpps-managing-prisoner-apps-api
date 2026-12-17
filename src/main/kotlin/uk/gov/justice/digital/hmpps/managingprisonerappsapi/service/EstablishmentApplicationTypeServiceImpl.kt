@@ -1,15 +1,23 @@
 package uk.gov.justice.digital.hmpps.managingprisonerappsapi.service
 
+import org.slf4j.LoggerFactory
 import org.springframework.data.domain.Sort
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.interceptor.TransactionAspectSupport
+import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.request.AppTypeListDto
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.request.EstablishmentApplicationTypeRequestDto
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.ApplicationGroupResponse
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.ApplicationTypeResponse
+import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.CsvRowFailure
+import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.CsvRowSuccess
+import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.CsvUpdateResponse
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.EstablishmentApplicationTypeResponseDto
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.dto.response.EstablishmentDto
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.exceptions.ApiException
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.ApplicationType
+import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Establishment
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.EstablishmentApplicationType
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.EstablishmentApplicationTypeView
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Prisoner
@@ -24,6 +32,10 @@ class EstablishmentApplicationTypeServiceImpl(
   private val establishmentRepository: EstablishmentRepository,
   private val establishmentApplicationTypeRepository: EstablishmentApplicationTypeRepository,
 ) : EstablishmentApplicationTypeService {
+
+  companion object {
+    private val logger = LoggerFactory.getLogger(EstablishmentApplicationTypeServiceImpl::class.java)
+  }
 
   override fun getActiveApplicationTypesByStaffId(staffId: String): List<ApplicationGroupResponse> {
     val staff = staffService.getStaffById(staffId).orElseThrow {
@@ -60,9 +72,45 @@ class EstablishmentApplicationTypeServiceImpl(
       .mapNotNull { it.toResponseDtoOrNull() }
   }
 
-  override fun findApplicationTypeForEstablishment(establishmentId: String, applicationTypeId: Long): EstablishmentApplicationTypeView = establishmentApplicationTypeRepository.findApplicationTypeForEstablishment(establishmentId, applicationTypeId)
+  override fun findApplicationTypeForEstablishment(
+    establishmentId: String,
+    applicationTypeId: Long,
+  ): EstablishmentApplicationTypeView = establishmentApplicationTypeRepository.findApplicationTypeForEstablishment(establishmentId, applicationTypeId)
 
-  override fun findDefaultApplicationTypeForEstablishment(establishmentId: String, applicationTypeId: Long): EstablishmentApplicationType = establishmentApplicationTypeRepository.findByEstablishmentIdAndApplicationTypeId(establishmentId, applicationTypeId)
+  override fun findDefaultApplicationTypeForEstablishment(
+    establishmentId: String,
+    applicationTypeId: Long,
+  ): EstablishmentApplicationType = establishmentApplicationTypeRepository.findByEstablishmentIdAndApplicationTypeId(establishmentId, applicationTypeId)
+
+  private fun updateEstablishmentApplicationType(
+    establishmentId: String,
+    applicationTypeId: Int,
+    departmentSlug: String,
+    active: Boolean,
+  ): String {
+    val existing: EstablishmentApplicationType
+    try {
+      existing = establishmentApplicationTypeRepository.findByEstablishmentIdAndApplicationTypeId(
+        establishmentId,
+        applicationTypeId.toLong(),
+      )
+    } catch (e: Exception) {
+      logger.error("AppType $applicationTypeId not found for establishment $establishmentId")
+      throw ApiException(
+        "AppType $applicationTypeId not found for establishment $establishmentId",
+        HttpStatus.NOT_FOUND,
+      )
+    }
+    establishmentApplicationTypeRepository.save(
+      existing.copy(
+        departmentSlug = departmentSlug,
+        active = active,
+        lastModifiedBy = "System",
+        lastModifiedDate = java.time.LocalDateTime.now(),
+      ),
+    )
+    return "Successfully updated"
+  }
 
   override fun saveEstablishmentApplicationTypes(
     staffId: String,
@@ -84,7 +132,10 @@ class EstablishmentApplicationTypeServiceImpl(
     for (establishmentApplicationTypeRequestDto in establishmentApplicationTypeRequestDtoList) {
       val existing = establishmentApplicationTypeRepository.findById(establishmentApplicationTypeRequestDto.id)
         .orElseThrow {
-          ApiException("Application type with id ${establishmentApplicationTypeRequestDto.id} not found", HttpStatus.NOT_FOUND)
+          ApiException(
+            "Application type with id ${establishmentApplicationTypeRequestDto.id} not found",
+            HttpStatus.NOT_FOUND,
+          )
         }
 
       val saved = establishmentApplicationTypeRepository.save(
@@ -98,6 +149,84 @@ class EstablishmentApplicationTypeServiceImpl(
       savedList.add(saved.toResponseDto())
     }
     return savedList
+  }
+
+  @Transactional
+  override fun uploadDataFromCSV(
+    appTypeList: List<AppTypeListDto>,
+    establishmentId: String,
+    establishmentName: String?,
+    dryRun: Boolean,
+  ): CsvUpdateResponse {
+    var successMessage = mutableListOf<CsvRowSuccess>()
+    var failureMessage = mutableListOf<CsvRowFailure>()
+    var newEstablishment: Boolean = false
+
+    logger.info(
+      "Starting establishment_application_type import from CSV (establishmentId={}, establishmentName={}, dryRun={}), rows {}",
+      establishmentId,
+      establishmentName?.ifBlank { "<not provided>" },
+      dryRun,
+      appTypeList.size,
+    )
+
+    // Check Establishment
+    var establishment: Establishment? = null
+
+    establishment = establishmentRepository.findById(establishmentId).orElse(null)
+    if (establishment == null) {
+      newEstablishment = true
+      if (establishmentName.isNullOrBlank() || establishmentId.isEmpty()) {
+        failureMessage.add(
+          CsvRowFailure(
+            appTypeId = null,
+            establishmentId = null,
+            departmentSlug = null,
+            message = "Establishment id and Establishment Name should be provided",
+          ),
+        )
+        return CsvUpdateResponse(
+          successes = successMessage,
+          failures = failureMessage,
+        )
+      }
+    }
+
+    for (appType in appTypeList) {
+      if (!newEstablishment) {
+        // Update ESTABLISHMENT_APPLICATION_TYPE
+
+        try {
+          val result = updateEstablishmentApplicationType(
+            establishmentId,
+            appType.appTypeId.toInt(),
+            appType.departmentSlug ?: "",
+            appType.enableAppType,
+          )
+          successMessage.add(CsvRowSuccess(appType.appTypeId, establishmentId, appType.departmentSlug, result))
+        } catch (e: ApiException) {
+          failureMessage.add(
+            CsvRowFailure(
+              appTypeId = appType.appTypeId,
+              establishmentId = establishmentId,
+              departmentSlug = appType.departmentSlug,
+              message = e.message ?: "Unknown error",
+            ),
+          )
+        }
+
+        if (!appType.departmentSlug.isNullOrBlank()) {
+          // Check if this department is currently active for the establishment. If not, set it to active in Department Service
+        }
+      }
+    }
+    if (dryRun) {
+      TransactionAspectSupport.currentTransactionStatus().setRollbackOnly()
+    }
+    return CsvUpdateResponse(
+      successes = successMessage,
+      failures = failureMessage,
+    )
   }
 
   private fun EstablishmentApplicationType.toResponseDto(): EstablishmentApplicationTypeResponseDto = toResponseDtoOrNull()
@@ -122,7 +251,10 @@ class EstablishmentApplicationTypeServiceImpl(
     )
   }
 
-  private fun getActiveApplicationTypesByEstablishmentId(establishmentId: String, forPrisoner: Boolean): List<ApplicationGroupResponse> {
+  private fun getActiveApplicationTypesByEstablishmentId(
+    establishmentId: String,
+    forPrisoner: Boolean,
+  ): List<ApplicationGroupResponse> {
     var configuredAppTypes: List<EstablishmentApplicationType> = listOf()
 
     if (forPrisoner) {
