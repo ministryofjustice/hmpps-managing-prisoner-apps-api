@@ -94,6 +94,7 @@ tasks {
 tasks.register<JavaExec>("appTypeMapperSqlGenerator") {
   group = "application"
   description = "Run AppTypeDepartmentMapper SQL generator"
+  dependsOn("toolsClasses")
   classpath = sourceSets["tools"].runtimeClasspath
   mainClass.set("uk.gov.justice.digital.hmpps.managingprisonerappsapi.sqlgenerator.DepartmentMapperKt")
 }

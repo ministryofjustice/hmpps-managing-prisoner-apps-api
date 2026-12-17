@@ -87,7 +87,6 @@ fun main(args: Array<String>) {
 }
 
 private fun createEstablishment(establishmentId: String, establishmentName: String) {
-  var exists: Boolean = false
   logger.info("Creating new establishment - $establishmentName")
 
   val sql = """
@@ -107,7 +106,7 @@ private fun updateForEstablishmentAppTypesAndDepartments(mappings: List<AppTypeD
 }
 
 private fun updateEstablishmentAppTypes(mappings: List<AppTypeDepartmentMappingConfig>): List<Int> {
-  var appTypeList = mutableListOf<Int>()
+  val appTypeList = mutableListOf<Int>()
   val localDateTime = LocalDateTime.now()
   logger.info("Updating establishment_application_type mapping for $establishmentId")
   var count = 0

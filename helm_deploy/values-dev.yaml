@@ -28,6 +28,11 @@ generic-service:
     managing-prisoner-apps-domain-events-sqs-dl-instance-output:
       HMPPS_SQS_QUEUES_DOMAINEVENTSQUEUE_DLQ_NAME: "sqs_queue_name"
 
+importer:
+  enabled: true
+  replicas: 0
+  springProfiles: "dev,importer"
+
 # CloudPlatform AlertManager receiver to route prometheus alerts to slack
 # See https://user-guide.cloud-platform.service.justice.gov.uk/documentation/monitoring-an-app/how-to-create-alarms.html#creating-your-own-custom-alerts
 generic-prometheus-alerts:

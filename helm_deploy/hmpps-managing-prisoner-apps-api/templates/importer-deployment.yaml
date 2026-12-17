@@ -1,0 +1,73 @@
+# Idle importer pod: same image as the API, but only sleeps. CSV file will be copied in with `kubectl cp`
+# and the import is run with `kubectl exec`.
+{{- if .Values.importer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-importer
+  labels:
+    app: {{ .Release.Name }}-importer
+spec:
+  replicas: {{ .Values.importer.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-importer
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-importer
+    spec:
+      serviceAccountName: {{ index .Values "generic-service" "serviceAccountName" }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: importer
+          image: "{{ index .Values "generic-service" "image" "repository" }}:{{ index .Values "generic-service" "image" "tag" }}"
+          command: ["sleep", "infinity"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+            capabilities:
+              drop:
+                - ALL
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ .Values.importer.springProfiles | quote }}
+            - name: JAVA_OPTS
+              value: "-Xmx384m"
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: rds-postgresql-instance-output
+                  key: database_name
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: rds-postgresql-instance-output
+                  key: database_username
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rds-postgresql-instance-output
+                  key: database_password
+            - name: DB_ENDPOINT
+              valueFrom:
+                secretKeyRef:
+                  name: rds-postgresql-instance-output
+                  key: rds_instance_endpoint
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+{{- end }}
