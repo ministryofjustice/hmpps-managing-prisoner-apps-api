@@ -17,8 +17,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.CommentVisibil
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Decision
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Department
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.EntityType
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.GroupType
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Groups
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.History
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Response
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.StaffType
@@ -28,7 +26,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.AppReposi
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ApplicationTypeRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.CommentRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.DepartmentRepository
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.GroupRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.HistoryRepository
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository.ResponseRepository
 import uk.gov.justice.digital.hmpps.subjectaccessrequest.SarIntegrationTestHelper
@@ -50,9 +47,6 @@ class SarIntegrationTest : SarIntegrationTestBase() {
 
   @Autowired
   private lateinit var appFileRepository: AppFileRepository
-
-  @Autowired
-  private lateinit var groupRepository: GroupRepository
 
   @Autowired
   private lateinit var departmentRepository: DepartmentRepository
@@ -239,7 +233,6 @@ class SarIntegrationTest : SarIntegrationTestBase() {
     appFileRepository.deleteAll()
     appRepository.deleteAll()
     applicationTypeRepository.deleteAll()
-    groupRepository.deleteAll()
     commentRepository.deleteAll()
     responseRepository.deleteAll()
 
@@ -251,32 +244,12 @@ class SarIntegrationTest : SarIntegrationTestBase() {
     departmentRepository.save(Department(DEPARTMENT_ID_1, "business-hub", "Business Hub"))
     departmentRepository.save(Department(DEPARTMENT_ID_2, "omu", "OMU"))
 
-    groupRepository.save(
-      Groups(
-        id = BUSINESS_HUB_GROUP_ID,
-        name = "Business Hub",
-        establishmentId = ESTABLISHMENT_ID,
-        initialsApplicationTypes = emptyList(),
-        type = GroupType.DEPARTMENT,
-      ),
-    )
-
-    groupRepository.save(
-      Groups(
-        id = OMU_GROUP_ID,
-        name = "OMU",
-        establishmentId = ESTABLISHMENT_ID,
-        initialsApplicationTypes = emptyList(),
-        type = GroupType.DEPARTMENT,
-      ),
-    )
-
     // App 1: PIN phone enquiry with attachments
     val app1 = App(
       id = APP_ID_1,
       reference = "019cd286-b576-7357-9e6c-b221b7d3e7d6",
-      assignedGroup = BUSINESS_HUB_GROUP_ID,
-      departmentId = DEPARTMENT_ID_1,
+      // assignedGroup = BUSINESS_HUB_GROUP_ID,
+      // departmentId = DEPARTMENT_ID_1,
       departmentSlug = "business-hub",
       appType = AppType.PIN_PHONE_ADD_NEW_SOCIAL_CONTACT,
       applicationGroup = 1,
@@ -314,8 +287,6 @@ class SarIntegrationTest : SarIntegrationTestBase() {
     val app2 = App(
       id = APP_ID_2,
       reference = "019a6e8d-12c9-785c-8d0c-b84cd97398ec",
-      assignedGroup = OMU_GROUP_ID,
-      departmentId = DEPARTMENT_ID_1,
       departmentSlug = "omu",
       appType = AppType.PIN_PHONE_EMERGENCY_CREDIT_TOP_UP,
       applicationGroup = 1,

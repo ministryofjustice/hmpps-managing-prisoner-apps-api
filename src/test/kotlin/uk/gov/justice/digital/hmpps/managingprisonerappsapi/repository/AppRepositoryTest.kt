@@ -84,8 +84,6 @@ class AppRepositoryTest(@Autowired val appRepository: AppRepository, @Autowired 
     var app = App(
       createdApp.id,
       "new reference 123",
-      createdApp.assignedGroup,
-      createdApp.departmentId,
       createdApp.departmentSlug,
       null,
       applicationGroupOne,

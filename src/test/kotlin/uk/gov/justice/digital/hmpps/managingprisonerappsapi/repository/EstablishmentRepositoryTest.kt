@@ -18,7 +18,7 @@ const val ESTABLISHMENT_ID_2 = "TS2"
 const val ESTABLISHMENT_NAME_1 = "TEST_ESTABLISHMENT_1"
 const val ESTABLISHMENT_NAME_2 = "TEST_ESTABLISHMENT_2"
 
-@SpringBootTest(classes = [GroupRepository::class, EstablishmentRepository::class])
+@SpringBootTest(classes = [EstablishmentRepository::class])
 @EnableAutoConfiguration
 @EnableJpaRepositories(basePackages = ["uk.gov.justice.digital.hmpps.managingprisonerappsapi.repository"])
 @EntityScan("uk.gov.justice.digital.hmpps.managingprisonerappsapi.model")

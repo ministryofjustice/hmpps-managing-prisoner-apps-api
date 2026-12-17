@@ -11,8 +11,6 @@ import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Comment
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.CommentVisibility
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Decision
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Establishment
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.GroupType
-import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Groups
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.Response
 import uk.gov.justice.digital.hmpps.managingprisonerappsapi.model.UserCategory
 import java.time.LocalDateTime
@@ -68,8 +66,6 @@ class DataGenerator {
     fun generateApp(): App = App(
       Generators.timeBasedEpochGenerator().generate(),
       UUID.randomUUID().toString(),
-      null,
-      Generators.timeBasedEpochGenerator().generate(),
       "test-department",
       AppType.PIN_PHONE_ADD_NEW_SOCIAL_CONTACT,
       null,
@@ -104,8 +100,6 @@ class DataGenerator {
     ): App = App(
       Generators.timeBasedEpochGenerator().generate(),
       UUID.randomUUID().toString(),
-      null,
-      Generators.timeBasedEpochGenerator().generate(),
       departmentSlug,
       appType,
       applicationGroup,
@@ -129,20 +123,6 @@ class DataGenerator {
       "HST",
       "Test Establishment",
       false,
-    )
-
-    fun generateGroups(
-      id: UUID,
-      establishmentId: String,
-      groupName: String,
-      initialApps: List<Long>,
-      groupType: GroupType,
-    ): Groups = Groups(
-      id,
-      groupName,
-      establishmentId,
-      initialApps,
-      groupType,
     )
 
     fun generateAppRequestDto(
@@ -193,8 +173,6 @@ class DataGenerator {
     ): App = App(
       id,
       reference,
-      assignedGroup,
-      null,
       "test-department",
       appType,
       applicationGroup,
